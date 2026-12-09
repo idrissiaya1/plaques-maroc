@@ -6,3 +6,4 @@ __pycache__/
 data/images/debug_*.png
 yolov8n.pt
 runs/
+tessdata/
