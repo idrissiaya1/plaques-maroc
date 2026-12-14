@@ -16,12 +16,19 @@ au format `numéro | lettre | code`, par exemple `75876 | أ | 40`.
 | Plaque entière exacte | 20 plaques transcrites | 15/20 (75 %) |
 | Précision par caractère (numéro + code) | 20 plaques transcrites | 96,1 % |
 
+Ces scores ont été recalculés le 13 décembre 2026 avec l'alphabet corrigé et
+le contrôle du code régional (1 à 89), sur les 213 images de valid : ils sont
+inchangés. Seule la part de formats cohérents baisse, de 199/212 à 195/212
+(92,0 %), car le contrôle du code est plus strict. La comparaison avec
+Tesseract ci-dessous a aussi été relancée (les temps varient selon la
+charge du PC).
+
 Extension : comparaison EasyOCR / Tesseract sur la même chaîne.
 
 | Moteur | Plaque entière | Lettre arabe | Temps / plaque (CPU) |
 |---|---|---|---|
-| EasyOCR | 15/20 (75 %) | 41/51 (80,4 %) | 2,35 s |
-| Tesseract | 0/20 (0 %) | 13/51 (25,5 %) | 0,78 s |
+| EasyOCR | 15/20 (75 %) | 41/51 (80,4 %) | 4,24 s |
+| Tesseract | 0/20 (0 %) | 14/51 (27,5 %) | 0,82 s |
 
 Le détail des mesures et leur analyse sont dans le rapport (`rapport/`).
 
@@ -36,8 +43,9 @@ Le détail des mesures et leur analyse sont dans le rapport (`rapport/`).
    ou ×4 (lettre).
 5. **Reconnaissance** : EasyOCR avec listes blanches et vote sur
    cinq prétraitements.
-6. **Format et cohérence** : 1 à 5 chiffres | une lettre arabe | 1 à 2 chiffres,
-   sinon lecture marquée « à vérifier ».
+6. **Format et cohérence** : 1 à 5 chiffres | une lettre autorisée sur les
+   plaques standard | code régional de 1 à 89 sans zéro initial, sinon
+   lecture marquée « à vérifier ».
 
 ## Installation
 
@@ -115,14 +123,20 @@ plaques-maroc/
 - Plaques standard sur une ligne uniquement ; plaques spéciales exclues.
 - Erreurs concentrées sur les images de nuit, floues ou lointaines,
   et sur la lettre arabe.
-- Le contrôle de cohérence vérifie la forme des champs, pas la liste
-  officielle des codes régionaux.
+- Le contrôle rejette les codes régionaux hors de 1 à 89 et les lettres
+  absentes de l'alphabet des plaques standard. Il ne valide pas l'affectation
+  administrative d'un code ni son statut légal historique; les sources
+  publiques utilisées ne sont pas un texte juridique officiel.
 - Taux de lecture mesurés sur un petit échantillon (20 et 51 images).
 
 ## Sources
 
 - Dataset : chine-jackyie, « Morocco Car Licence Plate », Roboflow Universe,
   CC BY 4.0.
+- Références publiques pour la plage des codes régionaux et l'alphabet des
+  plaques standard : [Wikipédia (FR)](https://fr.wikipedia.org/wiki/Plaque_d%27immatriculation_marocaine)
+  et [Wikipedia (EN)](https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Morocco);
+  elles servent de référence descriptive, pas de validation juridique officielle.
 - A. Alahyane et al., « Open data for Moroccan license plates for OCR
   applications », arXiv:2104.08244, 2021.
 - Ultralytics YOLO, EasyOCR (JaidedAI), Tesseract OCR, OpenCV.

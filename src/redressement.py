@@ -50,13 +50,58 @@ def trouver_caracteres(binaire):
     return retenus, candidats
 
 
+def estimer_angle_lignes(plaque_bgr):
+    """Estime l'inclinaison a partir des longs bords quasi horizontaux."""
+    largeur = plaque_bgr.shape[1]
+    gris = cv2.cvtColor(plaque_bgr, cv2.COLOR_BGR2GRAY)
+    bords = cv2.Canny(cv2.GaussianBlur(gris, (3, 3), 0), 50, 150)
+    lignes = cv2.HoughLinesP(
+        bords,
+        1,
+        np.pi / 180,
+        threshold=max(20, int(largeur * 0.08)),
+        minLineLength=max(20, int(largeur * 0.45)),
+        maxLineGap=max(5, int(largeur * 0.12)),
+    )
+    if lignes is None:
+        return None
+
+    angles = []
+    for x1, y1, x2, y2 in np.asarray(lignes).reshape(-1, 4):
+        dx, dy = int(x2 - x1), int(y2 - y1)
+        if dx < 0:
+            dx, dy = -dx, -dy
+        if dx == 0:
+            continue
+        angle = math.degrees(math.atan2(dy, dx))
+        if abs(angle) <= ANGLE_MAX:
+            angles.append((angle, math.hypot(dx, dy)))
+
+    if not angles:
+        return None
+
+    angles.sort(key=lambda element: element[0])
+    poids_total = sum(poids for _, poids in angles)
+    cumul = 0.0
+    for angle, poids in angles:
+        cumul += poids
+        if cumul >= poids_total / 2:
+            return angle
+    return None
+
+
 def estimer_angle(plaque_bgr):
     """Retourne (angle, retenus, candidats, raison, binaire)."""
     binaire = binariser(plaque_bgr)
     retenus, candidats = trouver_caracteres(binaire)
 
     if len(retenus) < NB_MIN_CARACTERES:
-        return 0.0, retenus, candidats, f"seulement {len(retenus)} caractères", binaire
+        angle_lignes = estimer_angle_lignes(plaque_bgr)
+        if angle_lignes is None:
+            raison = f"seulement {len(retenus)} caractères, angle de ligne introuvable"
+            return 0.0, retenus, candidats, raison, binaire
+        raison = f"angle estime par lignes ({len(retenus)} caractères)"
+        return angle_lignes, retenus, candidats, raison, binaire
 
     pts = np.array([[x + cw / 2, y + ch / 2] for x, y, cw, ch in retenus],
                    dtype=np.float32)

@@ -7,3 +7,5 @@ data/images/debug_*.png
 yolov8n.pt
 runs/
 tessdata/
+data/images/
+/debug_*.png

@@ -7,6 +7,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from ultralytics import YOLO
 
+try:
+    from src.format_plaque import formater_plaque, verifier_coherence
+except ImportError:
+    from format_plaque import formater_plaque, verifier_coherence
+
 
 def dessiner_texte_arabe(img_cv2, texte, position, couleur=(0, 255, 0)):
     """Affiche proprement le texte (y compris l'arabe) sur l'image OpenCV via Pillow."""
@@ -46,14 +51,6 @@ def lire_zone(reader, zone_img, allowlist):
     """Extrait le texte d'une zone avec une liste de caractères autorisés."""
     res = reader.readtext(zone_img, detail=0, paragraph=True, allowlist=allowlist)
     return "".join(res).strip()
-
-
-def verifier_coherence(num, lettre, region):
-    """Vérification simple de cohérence du format marocain."""
-    ok_num = bool(re.fullmatch(r"\d{1,6}", num or ""))
-    ok_lettre = bool(re.fullmatch(r"[اأإبتثجحخدذرزسشصضطظعغفقكلمنهويىء]", lettre or ""))
-    ok_region = bool(re.fullmatch(r"\d{1,2}", region or ""))
-    return ok_num and ok_lettre and ok_region
 
 
 def main():
@@ -131,7 +128,7 @@ def main():
         if lettre and re.fullmatch(r"[اأإبتثجحخدذرزسشصضطظعغفقكلمنهويىء]", lettre):
             nb_lettre_ok += 1
 
-        formatee = f"{num or '?'} | {lettre or '?'} | {region or '?'}"
+        formatee = formater_plaque(num, lettre, region)
         statut_str = "COHÉRENT" if coherente else "À VÉRIFIER"
         print(f"[{idx}/{total}] {nom_fichier} -> {formatee} [{statut_str}]")
 

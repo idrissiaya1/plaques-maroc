@@ -3,9 +3,11 @@
 import glob
 import os
 import cv2
-from localisation import localiser_plaque
+from ultralytics import YOLO
 
 SPLIT = "valid"      # règle sur valid ; mesure sur test UNE SEULE fois, à la fin
+MODELE = "runs/detect/plate_model-4/weights/best.pt"
+SEUIL_CONFIANCE = 0.25
 SEUIL_IOU = 0.5
 
 
@@ -17,9 +19,13 @@ def lire_verite(chemin_image):
     nom = os.path.splitext(os.path.basename(chemin_image))[0]
     chemin_label = os.path.join(split_dir, "labels", nom + ".txt")
     img = cv2.imread(chemin_image)
+    if img is None:
+        raise ValueError(f"Image illisible : {chemin_image}")
     h, w = img.shape[:2]
     with open(chemin_label) as f:
         ligne = f.readline().split()
+    if len(ligne) < 5:
+        raise ValueError(f"Label invalide : {chemin_label}")
     valeurs = [float(v) for v in ligne[1:]]      # on ignore le numéro de classe
 
     if len(valeurs) == 4:                        # rectangle : xc yc largeur hauteur
@@ -46,19 +52,35 @@ def iou(a, b):
 
 if __name__ == "__main__":
     chemins = sorted(glob.glob(f"data/images/{SPLIT}/images/*"))
+    if not chemins:
+        raise FileNotFoundError(f"Aucune image trouvée pour le split {SPLIT}")
+
+    model = YOLO(MODELE)
     corrects, non_trouvees = 0, 0
+    erreurs = []
     for chemin in chemins:
-        img = cv2.imread(chemin)
-        boite = localiser_plaque(img)
-        if boite is None:
+        resultat = model.predict(chemin, conf=SEUIL_CONFIANCE,
+                                 verbose=False)[0]
+        if resultat.boxes is None or len(resultat.boxes) == 0:
             non_trouvees += 1
+            erreurs.append(f"{os.path.basename(chemin)} : aucune détection")
             continue
-        x, y, w, h = boite
-        if iou((x, y, x + w, y + h), lire_verite(chemin)) >= SEUIL_IOU:
+        indice = int(resultat.boxes.conf.argmax().item())
+        xyxy = resultat.boxes.xyxy[indice].cpu().tolist()
+        boite = tuple(int(coord) for coord in xyxy)
+        score_iou = iou(boite, lire_verite(chemin))
+        if score_iou >= SEUIL_IOU:
             corrects += 1
+        else:
+            erreurs.append(f"{os.path.basename(chemin)} : IoU={score_iou:.3f}")
 
     mauvais = len(chemins) - corrects - non_trouvees
-    print(f"{SPLIT} : {len(chemins)} images")
+    print(f"Modèle : {MODELE} | confiance >= {SEUIL_CONFIANCE}")
+    print(f"{SPLIT} : {len(chemins)} images | IoU >= {SEUIL_IOU}")
     print(f"Localisations correctes : {corrects} ({100 * corrects / len(chemins):.1f} %)")
     print(f"Aucune plaque trouvée  : {non_trouvees}")
     print(f"Mauvais rectangle      : {mauvais}")
+    if erreurs:
+        print("Échecs :")
+        for erreur in erreurs:
+            print(f"  {erreur}")

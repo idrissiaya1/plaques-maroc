@@ -1,6 +1,3 @@
-# src/verifier_fuites.py
-# Cherche des photos d'origine présentes dans plusieurs sous-ensembles (fuites).
-# Le début du nom, avant ".rf.", identifie la photo d'origine ; ce qui suit est la copie modifiée.
 import glob
 import os
 

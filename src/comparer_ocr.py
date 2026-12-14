@@ -78,8 +78,6 @@ NOM_VERS_LETTRE = {
     "ha": "ه",
     "waw": "و",
     "ta": "ط",
-    "chin": "ش",
-    "jim": "ج",
 }
 
 # Transcriptions numéro/code relues visuellement (mêmes références que
